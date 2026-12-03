@@ -8,6 +8,7 @@ import type { AssistantPort, TopicSelection } from '../application/explain-servi
 
 const model = 'onnx-community/Qwen3-0.6B-ONNX-OPT';
 const revision = '4799e655597b49210adb5c1ebe5b9d3bd04005a0';
+export const assistantModel = { model, revision };
 const run = promisify(execFile);
 const topics: Record<string, AssistantTopic> = {
   route: 'EXPLAIN',
@@ -40,6 +41,45 @@ const cues = {
     /\b(blockchain|integridad|sepolia|ethereum|hash|huella|ancl\w*|transaccion\w*|audit\w*|anch\w*|transaction|integrity)\b/,
 } as const;
 
+export function assistantDirectory() {
+  const volume = process.env.RAILWAY_VOLUME_MOUNT_PATH;
+  return (
+    process.env.ASSISTANT_MODEL_DIR ||
+    (volume
+      ? join(volume, 'vsafe-assistant', 'qwen3-0.6b')
+      : workspacePath('.local/models/qwen3-0.6b'))
+  );
+}
+
+export async function prepareAssistant(directory: string) {
+  await run(process.execPath, [workspacePath('scripts/prepare-assistant.mjs')], {
+    env: { ...process.env, ASSISTANT_MODEL_DIR: directory },
+    timeout: 600_000,
+    windowsHide: true,
+  });
+}
+
+function explicitTopic(question: string) {
+  return Object.hasOwn(shortcuts, question) ? (question as AssistantTopic) : undefined;
+}
+
+export function assistantFallback(question: string): TopicSelection {
+  return { topic: explicitTopic(question) || 'OUT_OF_SCOPE', mode: 'template', ...assistantModel };
+}
+
+export function assistantCandidates(question: string) {
+  const explicit = explicitTopic(question);
+  const normalized = question
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{Mark}/gu, '');
+  return Object.entries(cues)
+    .filter(([label, pattern]) =>
+      explicit ? topics[label] === explicit : pattern.test(normalized),
+    )
+    .map(([label]) => label);
+}
+
 export class LocalAssistant implements AssistantPort {
   private generator?: TextGenerationPipeline;
   private labelTokens = new Map<string, LogitsProcessorList>();
@@ -60,19 +100,10 @@ export class LocalAssistant implements AssistantPort {
   }
 
   private async initialize() {
-    const volume = process.env.RAILWAY_VOLUME_MOUNT_PATH;
-    const directory =
-      process.env.ASSISTANT_MODEL_DIR ||
-      (volume
-        ? join(volume, 'vsafe-assistant', 'qwen3-0.6b')
-        : workspacePath('.local/models/qwen3-0.6b'));
+    const directory = assistantDirectory();
     if (process.env.ASSISTANT_AUTO_PREPARE === 'true') {
       this.state = 'PREPARING';
-      await run(process.execPath, [workspacePath('scripts/prepare-assistant.mjs')], {
-        env: { ...process.env, ASSISTANT_MODEL_DIR: directory },
-        timeout: 600_000,
-        windowsHide: true,
-      });
+      await prepareAssistant(directory);
     }
     this.state = 'LOADING';
     const { pipeline, env, LogitsProcessorList, SuppressTokensLogitsProcessor } =
@@ -82,7 +113,12 @@ export class LocalAssistant implements AssistantPort {
       dtype: 'q4',
       device: 'cpu',
       local_files_only: true,
-      session_options: { intraOpNumThreads: 2, interOpNumThreads: 1 },
+      session_options: {
+        intraOpNumThreads: 2,
+        interOpNumThreads: 1,
+        enableCpuMemArena: false,
+        enableMemPattern: false,
+      },
     });
     const config = generator.model.config;
     const vocabSize = 'vocab_size' in config ? config.vocab_size : undefined;
@@ -111,23 +147,10 @@ export class LocalAssistant implements AssistantPort {
   }
 
   async choose(question: string): Promise<TopicSelection> {
-    const explicit = Object.hasOwn(shortcuts, question) ? (question as AssistantTopic) : undefined;
-    let fallback: TopicSelection = {
-      topic: explicit || 'OUT_OF_SCOPE',
-      mode: 'template',
-      model,
-      revision,
-    };
+    const explicit = explicitTopic(question);
+    let fallback = assistantFallback(question);
     if (!this.generator || this.busy) return fallback;
-    const normalized = question
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/\p{Mark}/gu, '');
-    const candidates = Object.entries(cues)
-      .filter(([label, pattern]) =>
-        explicit ? topics[label] === explicit : pattern.test(normalized),
-      )
-      .map(([label]) => label);
+    const candidates = assistantCandidates(question);
     const allowedTokens = this.labelTokens.get(candidates.join(','));
     if (!allowedTokens) return fallback;
     // An explicit category in the question can still use the guided answer on a model miss.

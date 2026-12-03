@@ -6,6 +6,7 @@ import { OnnxInference } from './infrastructure/onnx-adapter';
 import { RiskController } from './interfaces/controller';
 import { MunicipalOnnx } from './infrastructure/municipal-onnx';
 import { LocalAssistant } from './infrastructure/local-assistant';
+import { OnDemandAssistant } from './infrastructure/on-demand-assistant';
 import { ExplainService } from './application/explain-service';
 async function main() {
   loadEnvironment();
@@ -15,7 +16,9 @@ async function main() {
   await model.load();
   const historical = new MunicipalOnnx();
   await historical.load();
-  const assistant = new LocalAssistant();
+  const idleMs = Number(process.env.ASSISTANT_IDLE_MS || 0);
+  const onDemand = idleMs > 0 ? new OnDemandAssistant(idleMs) : undefined;
+  const assistant = onDemand || new LocalAssistant();
   if (process.env.ASSISTANT_ENABLED === 'true')
     void assistant
       .load()
@@ -52,6 +55,7 @@ async function main() {
     pool,
   );
   app.getHttpServer().on('close', () => {
+    onDemand?.stop();
     clearInterval(timer);
     void events.stop();
     void pool.end();
