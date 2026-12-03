@@ -1,0 +1,127 @@
+{
+  "checkedAt": "2026-12-03T06:57:05.525Z",
+  "environment": "isolated localhost demo, chain 31337",
+  "model": {
+    "available": true,
+    "version": "sjm-recorded-activity-v1",
+    "runtime": "ONNX Runtime CPU",
+    "scope": "historical-recorded-municipal-activity-only",
+    "source": {
+      "title": "Incidencias atendidas por el CCO de San Juan de Miraflores",
+      "publisher": "Municipalidad Distrital de San Juan de Miraflores",
+      "url": "https://www.datosabiertos.gob.pe/dataset/relaci%C3%B3n-de-incidencias-atendidas-por-el-centro-de-control-de-operaciones-cco-municipalidad",
+      "download": "https://www.datosabiertos.gob.pe/sites/default/files/incidencias_seguridad_sjm_20260610.csv",
+      "license": "ODC-By 1.0",
+      "sha256": "dcfcea3586ab5911a4216d9d7348b87711cc399a9d18125655880c7e4a38e7a1",
+      "period": {
+        "from": "2026-05-16T13:43:00.000Z",
+        "to": "2026-06-10T18:43:00.000Z"
+      },
+      "rawRows": 2592,
+      "acceptedRows": 2573,
+      "rejected": {
+        "duplicate": 0,
+        "coordinate": 19,
+        "date": 0
+      }
+    },
+    "evaluation": {
+      "train": {
+        "rows": 1810,
+        "positiveRows": 545,
+        "negativeRows": 1265,
+        "brier": 0.18530598099856485,
+        "baselineBrier": 0.21044076798632805,
+        "rocAuc": 0.716429633390144,
+        "accuracy": 0.7220994475138122
+      },
+      "validation": {
+        "rows": 1280,
+        "positiveRows": 362,
+        "negativeRows": 918,
+        "brier": 0.18575340784732636,
+        "baselineBrier": 0.20316420438936356,
+        "rocAuc": 0.7191498453279409,
+        "accuracy": 0.7296875
+      },
+      "test": {
+        "rows": 1344,
+        "positiveRows": 441,
+        "negativeRows": 903,
+        "brier": 0.20511790943364286,
+        "baselineBrier": 0.22118906626782017,
+        "rocAuc": 0.6890774766901961,
+        "accuracy": 0.6912202380952381
+      }
+    },
+    "partitions": {
+      "trainBefore": "2026-05-31T11:00:00.000Z",
+      "validationBefore": "2026-06-05T11:00:00.000Z",
+      "testBefore": "2026-06-10T17:00:00.000Z"
+    },
+    "thresholds": [0.2326600792208728, 0.381599494398079],
+    "limitations": [
+      "The source spans 26 calendar days from one municipality. Spatial and temporal transfer require separate validation.",
+      "Municipal interventions include public order, assistance and obstruction.",
+      "Coverage reflects observed cells and municipal reporting intensity.",
+      "Historical context describes the observed period and geography."
+    ],
+    "snapshotAt": "2026-06-05T11:00:00.000Z",
+    "example": {
+      "origin": {
+        "lat": -12.1532,
+        "lng": -76.9832
+      },
+      "destination": {
+        "lat": -12.1518,
+        "lng": -76.9818
+      }
+    },
+    "assistant": {
+      "state": "READY",
+      "model": "onnx-community/Qwen3-0.6B-ONNX-OPT",
+      "revision": "4799e655597b49210adb5c1ebe5b9d3bd04005a0"
+    }
+  },
+  "historical": {
+    "status": "AVAILABLE",
+    "index": 0.7890621423721313,
+    "band": "HIGHER",
+    "coverage": 1,
+    "sampleCount": 100,
+    "modelVersion": "sjm-recorded-activity-v1",
+    "snapshotAt": "2026-06-05T11:00:00.000Z",
+    "sourceUrl": "https://www.datosabiertos.gob.pe/dataset/relaci%C3%B3n-de-incidencias-atendidas-por-el-centro-de-control-de-operaciones-cco-municipalidad",
+    "period": {
+      "from": "2026-05-16T13:43:00.000Z",
+      "to": "2026-06-10T18:43:00.000Z"
+    },
+    "scope": "HISTORICAL_MUNICIPAL_ACTIVITY"
+  },
+  "assistant": {
+    "topic": "EXPLAIN",
+    "mode": "onnx",
+    "model": "onnx-community/Qwen3-0.6B-ONNX-OPT",
+    "revision": "4799e655597b49210adb5c1ebe5b9d3bd04005a0",
+    "answer": "El índice describe actividad municipal registrada en el periodo del piloto. La evaluación actual requiere evidencia vigente y validación propia.",
+    "facts": [
+      "Recorrido de 243 m y 4 min.",
+      "Evaluación simulada · UNKNOWN (evidencia vigente insuficiente).",
+      "Índice histórico 79/100 con 100% del recorrido cubierto."
+    ],
+    "toolsUsed": ["get_owned_route", "get_model_evidence"],
+    "elapsedMs": 669
+  },
+  "crossSessionStatus": 404,
+  "blockchain": {
+    "chainId": 31337,
+    "contractAddress": "0xB55bf8E97a0456Fa888618C8c9a61a9d98db519f",
+    "status": "VERIFIED",
+    "transactionHash": "0xe49131d9f660361b4b46297280f8127e32ef8621329356d932b602b1e0d513d8",
+    "receiptStatus": "0x1",
+    "blockNumber": 69,
+    "anchoredAt": "2026-12-03T06:57:16.068Z",
+    "mismatchDetected": true,
+    "restoredStatus": "VERIFIED"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "checkedAt": "2026-12-03T06:50:02.736Z",
+  "environment": "local CPU, isolated Node process",
+  "status": {
+    "state": "READY",
+    "model": "onnx-community/Qwen3-0.6B-ONNX-OPT",
+    "revision": "4799e655597b49210adb5c1ebe5b9d3bd04005a0"
+  },
+  "loadMs": 1265,
+  "requests": 12,
+  "p50Ms": 504,
+  "p95Ms": 531,
+  "peakRssMiB": 792,
+  "initialRssMiB": 96,
+  "busyFallbackMs": 1
+}

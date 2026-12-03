@@ -2,7 +2,7 @@ import { Controller, Get, Post, Patch, Delete, Req, Res, Inject } from '@nestjs/
 import { ApiOperation, ApiBody, ApiHeader } from '@nestjs/swagger';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { Problem, SearchSchema, ReportSchema } from '@vsafe/contracts';
+import { Problem, SearchSchema, ReportSchema, AssistantSchema } from '@vsafe/contracts';
 import { z } from 'zod';
 import { internalToken } from '@vsafe/platform';
 import type { Request, Response } from 'express';
@@ -19,6 +19,17 @@ export class GatewayController {
   @ApiOperation({ summary: 'Compare routes' })
   @ApiBody({ schema: z.toJSONSchema(SearchSchema) as any })
   routes(@Req() r: Request, @Res() s: Response) {
+    return this.forward(r, s);
+  }
+  @Get('routes/model')
+  @ApiOperation({ summary: 'Read the historical municipal model card' })
+  model(@Req() r: Request, @Res() s: Response) {
+    return this.forward(r, s);
+  }
+  @Post('routes/:id/assistant')
+  @ApiOperation({ summary: 'Ask about an owned route, the model, or report integrity' })
+  @ApiBody({ schema: z.toJSONSchema(AssistantSchema) as any })
+  assistant(@Req() r: Request, @Res() s: Response) {
     return this.forward(r, s);
   }
   @Post('journeys')
@@ -92,7 +103,9 @@ export class GatewayController {
     const controller = new AbortController();
     res.on('close', () => controller.abort());
     const isStream = req.path.endsWith('/stream');
-    const timeout = isStream ? undefined : setTimeout(() => controller.abort(), 4500);
+    const timeout = isStream
+      ? undefined
+      : setTimeout(() => controller.abort(), req.path.endsWith('/assistant') ? 25000 : 4500);
     try {
       const upstream = await fetch(`${base}${req.originalUrl}`, {
         method: req.method,

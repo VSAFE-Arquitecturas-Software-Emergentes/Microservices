@@ -18,6 +18,13 @@ function map(r: any): Journey & { ownerRef: string } {
 }
 export class PgJourneys implements JourneyRepository {
   constructor(private readonly pool: Pool) {}
+  async option(owner: string, id: string): Promise<RouteAlternative | null> {
+    const result = await this.pool.query(
+      'SELECT data FROM route_options WHERE id=$1 AND owner_ref=$2 AND expires_at>now()',
+      [id, owner],
+    );
+    return result.rows[0]?.data || null;
+  }
   async saveOptions(owner: string, routes: RouteAlternative[]) {
     await transaction(this.pool, async (sql) => {
       for (const r of routes)

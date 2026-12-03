@@ -1,0 +1,38 @@
+{
+  "checkedAt": "2026-12-03T06:51:16.436Z",
+  "origin": "SIMULATION_TEST_FIXTURE",
+  "studyWindows": {
+    "train": 600,
+    "validation": 168,
+    "temporal": 168,
+    "spatial": 84
+  },
+  "evaluation": {
+    "validation": {
+      "rows": 168,
+      "positiveRows": 42,
+      "negativeRows": 126,
+      "brier": 0.018077319253877597,
+      "baselineBrier": 0.1875,
+      "rocAuc": 1
+    },
+    "temporal": {
+      "rows": 168,
+      "positiveRows": 42,
+      "negativeRows": 126,
+      "brier": 0.018077319253877597,
+      "baselineBrier": 0.1875,
+      "rocAuc": 1
+    },
+    "spatial": {
+      "rows": 84,
+      "positiveRows": 21,
+      "negativeRows": 63,
+      "brier": 0.018077319253877615,
+      "baselineBrier": 0.1875,
+      "rocAuc": 1
+    }
+  },
+  "onnxExecuted": true,
+  "rejectedForCurrentRisk": true
+}

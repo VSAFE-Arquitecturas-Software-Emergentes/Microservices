@@ -31,9 +31,13 @@ Los servicios no consultan tablas de otros contextos. Las llamadas internas usan
 
 ## Tecnologías emergentes y alcance
 
-IA/ML: inferencia real de un modelo ONNX entrenado con datos sintéticos, utilizable solo en demo. En modo real devuelve UNKNOWN hasta incorporar un modelo y evidencia validados. Blockchain: contrato Solidity para compromisos de versiones del incidente público, integrado asíncronamente. Verifica integridad del registro, no veracidad del hecho. Hardhat es una red local reiniciable.
+**IA/ML.** Risk Assessment ejecuta un modelo ONNX de actividad municipal histórica entrenado con datos abiertos de San Juan de Miraflores. El índice de ruta tiene su propia cobertura y fecha de corte. El riesgo vigente conserva `UNKNOWN` al faltar un modelo o evidencia validados. El asistente Qwen3 interpreta preguntas y selecciona consultas de evidencia en CPU local.
 
-DATA_MODE=demo identifica rutas e incidentes sintéticos. Para rutas reales configura DATA_MODE=real y MAPBOX_ACCESS_TOKEN. No se garantiza seguridad de recorridos. C4 e informe permanecen pendientes por instrucción del equipo.
+**Blockchain.** Incident Reporting ancla compromisos de versiones en el contrato Solidity. La auditoría devuelve el estado, la red, el contrato y el hash de la transacción. El alcance es la integridad de la versión. Hardhat es una red local reiniciable y Sepolia es la red Ethereum de pruebas usada por VSafe.
+
+`DATA_MODE=demo` identifica rutas e incidentes simulados. Para rutas de Mapbox, configura `DATA_MODE=real` y `MAPBOX_ACCESS_TOKEN`. Consulta el [guion de exposición y reproducción](docs/DEMO-TECNOLOGIAS-EMERGENTES.md).
+
+Con la infraestructura local levantada, `npm run demo:gratis` inicia la WebApp hermana y comprueba que el ONNX municipal y Qwen3 están listos. Hardhat ejecuta el contrato con saldo de prueba local. El [protocolo de riesgo vigente](docs/RIESGO-VIGENTE.md) documenta el estudio necesario para un modelo de pronóstico.
 
 ## Verificación
 
@@ -46,7 +50,7 @@ npm run test:integration
 npm run test:load
 ```
 
-Pruebas backend: 15 de dominio/capas; integración local cubre CSRF, propietarios, idempotencia, PostgreSQL, RabbitMQ, ONNX, SSE y Solidity. Las pruebas no validan desempeño de Mapbox ni el piloto completo de 100000 incidentes.
+La integración local cubre CSRF, propietarios, idempotencia, PostgreSQL, RabbitMQ, ONNX, SSE y Solidity. La validación de desempeño con Mapbox y el piloto de 100 000 incidentes requieren mediciones propias.
 
 Construcción independiente: `node scripts/build-service.mjs incident-reporting`. Migración independiente: `node scripts/migrate.mjs incident-reporting`. Arranque: `npm run start -w @vsafe/incident-reporting`.
 

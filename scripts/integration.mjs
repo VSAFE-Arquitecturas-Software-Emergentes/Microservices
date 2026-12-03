@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import pg from 'pg';
+import { format } from 'prettier';
 import { root, pause, waitFor } from './lib.mjs';
 if (process.env.DATA_MODE !== 'demo')
   throw new Error('Integration writes are restricted to the isolated demo environment.');
@@ -11,6 +12,16 @@ for (const key of ['ROUTE_PLANNING', 'RISK_ASSESSMENT', 'INCIDENT_REPORTING', 'J
   if (u.hostname !== '127.0.0.1' || u.port !== '55436')
     throw new Error('Integration targets must be isolated local databases.');
 }
+const configuredChain = process.env.BLOCKCHAIN_RPC_URL || 'http://127.0.0.1:8545';
+if (configuredChain !== 'http://127.0.0.1:8545' || process.env.BLOCKCHAIN_PRIVATE_KEY)
+  throw new Error('Integration writes require the local Hardhat provisioned wallet.');
+const chainCheck = await fetch(configuredChain, {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_chainId', params: [] }),
+  signal: AbortSignal.timeout(3000),
+});
+assert.equal((await chainCheck.json()).result, '0x7a69', 'Expected isolated chain 31337');
 await waitFor('http://127.0.0.1:3100/health/ready');
 const base = 'http://127.0.0.1:3100/api/v1';
 const results = [];
@@ -67,6 +78,53 @@ const withoutEvidence = await a.call('/routes/search', {
 assert.equal(withoutEvidence.data.routes[0].risk.level, 'UNKNOWN');
 mark('Routes work without evidence and abstain');
 const routes = search.data.routes;
+const modelCard = await a.call('/routes/model');
+assert.equal(modelCard.response.status, 200);
+assert.equal(modelCard.data.available, true);
+const historical = await a.call('/routes/search', {
+  method: 'POST',
+  body: JSON.stringify(modelCard.data.example),
+});
+assert.equal(historical.response.status, 201);
+assert.equal(historical.data.routes[0].risk.historical.status, 'AVAILABLE');
+assert.ok(historical.data.routes[0].risk.historical.index > 0);
+assert.equal(historical.data.routes[0].risk.historical.scope, 'HISTORICAL_MUNICIPAL_ACTIVITY');
+assert.equal(withoutEvidence.data.routes[0].risk.historical.index, null);
+mark('Real-data municipal ONNX evaluates covered routes and abstains outside coverage');
+const assistantPath = `/routes/${historical.data.routes[0].id}/assistant`;
+const deniedAssistant = await b.call(assistantPath, {
+  method: 'POST',
+  body: JSON.stringify({ question: 'EXPLAIN', locale: 'es' }),
+});
+assert.equal(deniedAssistant.response.status, 404);
+mark('Assistant cannot read a route belonging to another anonymous session');
+const explanation = await a.call(assistantPath, {
+  method: 'POST',
+  body: JSON.stringify({ question: 'EXPLAIN', locale: 'es' }),
+});
+assert.equal(explanation.response.status, 201, JSON.stringify(explanation.data));
+assert.ok(explanation.data.facts.some((f) => f.includes('histórico')));
+assert.deepEqual(explanation.data.toolsUsed, ['get_owned_route', 'get_model_evidence']);
+if (process.env.ASSISTANT_ENABLED === 'true') {
+  const natural = await a.call(assistantPath, {
+    method: 'POST',
+    body: JSON.stringify({ question: '¿Qué significa el índice de mi recorrido?', locale: 'es' }),
+  });
+  assert.equal(natural.response.status, 201);
+  assert.equal(natural.data.mode, 'onnx');
+  assert.equal(natural.data.topic, 'EXPLAIN');
+  assert.match(natural.data.facts.join(' '), /UNKNOWN/);
+  explanation.data = natural.data;
+}
+mark(`Contextual assistant responds with labelled ${explanation.data.mode} inference`);
+const emerging = {
+  checkedAt: new Date().toISOString(),
+  environment: 'isolated localhost demo, chain 31337',
+  model: modelCard.data,
+  historical: historical.data.routes[0].risk.historical,
+  assistant: explanation.data,
+  crossSessionStatus: deniedAssistant.response.status,
+};
 const startKey = randomUUID();
 const first = await a.call('/journeys', {
   method: 'POST',
@@ -212,6 +270,23 @@ for (let i = 0; i < 35; i++) {
   await pause(1000);
 }
 assert.equal(audit.versions?.[0]?.status, 'VERIFIED', JSON.stringify(audit));
+const version = audit.versions[0];
+assert.equal(audit.chainId, 31337);
+assert.match(version.transactionHash, /^0x[\da-f]{64}$/i);
+const rpc = await fetch(configuredChain, {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({
+    jsonrpc: '2.0',
+    id: 1,
+    method: 'eth_getTransactionReceipt',
+    params: [version.transactionHash],
+  }),
+  signal: AbortSignal.timeout(3000),
+});
+const { result: receipt } = await rpc.json();
+assert.equal(receipt.status, '0x1');
+assert.equal(receipt.to.toLowerCase(), audit.contractAddress.toLowerCase());
 mark('Solidity transaction anchors and verifies actual record commitment');
 const incidents = new pg.Pool({ connectionString: process.env.INCIDENT_REPORTING_DATABASE_URL });
 const original = reports[0].category;
@@ -252,13 +327,29 @@ const retained = await routesDb.query(
 assert.equal(retained.rows[0].route, null);
 await routesDb.end();
 mark('Journey closure and event propagation');
+const restoredAudit = await a.call(`/incident-reports/${reports[0].id}/audit`);
+assert.equal(restoredAudit.data.versions[0].status, 'VERIFIED');
 await mkdir(path.join(root, 'docs', 'validation'), { recursive: true });
+const json = (data) => format(JSON.stringify(data, null, 2), { parser: 'json' });
+await writeFile(
+  path.join(root, 'docs', 'validation', 'emerging.json'),
+  await json({
+    ...emerging,
+    blockchain: {
+      chainId: audit.chainId,
+      contractAddress: audit.contractAddress,
+      status: version.status,
+      transactionHash: version.transactionHash,
+      receiptStatus: receipt.status,
+      blockNumber: Number(receipt.blockNumber),
+      anchoredAt: version.anchoredAt,
+      mismatchDetected: true,
+      restoredStatus: restoredAudit.data.versions[0].status,
+    },
+  }),
+);
 await writeFile(
   path.join(root, 'docs', 'validation', 'integration.json'),
-  JSON.stringify(
-    { testedAt: new Date().toISOString(), environment: 'isolated native demo', results },
-    null,
-    2,
-  ),
+  await json({ testedAt: new Date().toISOString(), environment: 'isolated native demo', results }),
 );
 console.log(`${results.length} integration checks passed.`);

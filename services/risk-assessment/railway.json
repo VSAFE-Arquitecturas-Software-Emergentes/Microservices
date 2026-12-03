@@ -8,6 +8,7 @@
       "/packages/platform/**",
       "/packages/contracts/**",
       "/packages/models/**",
+      "/scripts/prepare-assistant.mjs",
       "/scripts/migrate.mjs",
       "/package*.json",
       "/tsconfig.base.json"

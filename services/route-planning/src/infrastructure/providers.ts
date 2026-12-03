@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Problem, Point, RouteAlternative, RiskEstimate } from '@vsafe/contracts';
+import { Problem, Point, RouteAlternative, RiskEstimate, AssistantAnswer } from '@vsafe/contracts';
 import { internalFetch } from '@vsafe/platform';
 import { RouteProvider, RiskPort } from '../application/ports';
 export class MapboxProvider implements RouteProvider {
@@ -50,6 +50,41 @@ export class MapboxProvider implements RouteProvider {
   }
 }
 export class HttpRiskAdapter implements RiskPort {
+  model() {
+    return internalFetch(
+      `${process.env.RISK_ASSESSMENT_URL}/internal/v1/risk-assessments/model`,
+      'risk-assessment',
+      'route-planning',
+      {},
+      5000,
+    );
+  }
+  explain(
+    context: Pick<RouteAlternative, 'distance' | 'duration' | 'risk' | 'demo'>,
+    question: string,
+    locale: 'es' | 'en',
+  ) {
+    const { level, cause, historical } = context.risk;
+    return internalFetch<AssistantAnswer>(
+      `${process.env.RISK_ASSESSMENT_URL}/internal/v1/risk-assessments/assistant`,
+      'risk-assessment',
+      'route-planning',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          context: {
+            distance: context.distance,
+            duration: context.duration,
+            demo: context.demo,
+            risk: { level, cause, historical },
+          },
+          question,
+          locale,
+        }),
+      },
+      20000,
+    );
+  }
   assess(routes: Parameters<RiskPort['assess']>[0]) {
     return internalFetch<Record<string, RiskEstimate>>(
       `${process.env.RISK_ASSESSMENT_URL}/internal/v1/risk-assessments`,

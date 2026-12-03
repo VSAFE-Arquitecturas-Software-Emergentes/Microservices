@@ -8,6 +8,24 @@ export class PlanningService {
     private readonly provider: RouteProvider,
     private readonly risks: RiskPort,
   ) {}
+  model() {
+    if (!this.risks.model) throw new Problem(503, 'MODEL_UNAVAILABLE');
+    return this.risks.model();
+  }
+  async explain(owner: string, id: string, question: string, locale: 'es' | 'en') {
+    const route = await this.journeys.option?.(owner, id);
+    if (!route) throw new Problem(404, 'ROUTE_OPTION_NOT_FOUND');
+    if (!this.risks.explain) throw new Problem(503, 'ASSISTANT_UNAVAILABLE');
+    const risk =
+      Date.parse(route.risk.validUntil) <= Date.now()
+        ? { ...route.risk, level: 'UNKNOWN' as const, score: null, cause: 'ASSESSMENT_EXPIRED' }
+        : route.risk;
+    return this.risks.explain(
+      { distance: route.distance, duration: route.duration, risk, demo: route.demo },
+      question,
+      locale,
+    );
+  }
   async search(owner: string, origin: Point, destination: Point) {
     for (const p of [origin, destination])
       if (p.lat < -12.5 || p.lat > -11.5 || p.lng < -77.4 || p.lng > -76.5)

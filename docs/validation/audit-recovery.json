@@ -1,0 +1,12 @@
+{
+  "checkedAt": "2026-12-03T06:49:23.741Z",
+  "chainId": 31337,
+  "contract": "0xB55bf8E97a0456Fa888618C8c9a61a9d98db519f",
+  "initialStatus": "PENDING",
+  "transactionHash": "0xc880f308f6d0b20dc9b3016022d2870237af66c1023c243bd6d7c10909d58a5c",
+  "block": 66,
+  "workerProcesses": 3,
+  "replayedFromDatabaseAfterMempoolDrop": true,
+  "minedTransactionsForWriter": 1,
+  "finalStatus": "VERIFIED"
+}

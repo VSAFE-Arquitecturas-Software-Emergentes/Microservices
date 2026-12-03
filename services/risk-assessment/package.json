@@ -9,13 +9,14 @@
     "dev": "tsx watch src/main.ts"
   },
   "dependencies": {
-    "@vsafe/platform": "*",
-    "@vsafe/contracts": "*",
+    "@huggingface/transformers": "^4.3.2",
     "@nestjs/common": "^11.1.0",
     "@nestjs/swagger": "^11.2.0",
+    "@vsafe/contracts": "*",
+    "@vsafe/platform": "*",
     "dotenv": "^17.2.0",
+    "onnxruntime-node": "^1.23.0",
     "pg": "^8.16.0",
-    "zod": "^4.1.0",
-    "onnxruntime-node": "^1.23.0"
+    "zod": "^4.1.0"
   }
 }

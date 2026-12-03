@@ -1,0 +1,59 @@
+{
+  "checkedAt": "2026-12-03T06:23:47.375Z",
+  "results": [
+    {
+      "question": "¿Qué significa el índice de mi recorrido?",
+      "expected": "EXPLAIN",
+      "topic": "EXPLAIN",
+      "mode": "onnx",
+      "model": "onnx-community/Qwen3-0.6B-ONNX-OPT",
+      "revision": "4799e655597b49210adb5c1ebe5b9d3bd04005a0",
+      "elapsedMs": 596
+    },
+    {
+      "question": "¿Con qué datos entrenaron el modelo?",
+      "expected": "LIMITS",
+      "topic": "LIMITS",
+      "mode": "onnx",
+      "model": "onnx-community/Qwen3-0.6B-ONNX-OPT",
+      "revision": "4799e655597b49210adb5c1ebe5b9d3bd04005a0",
+      "elapsedMs": 558
+    },
+    {
+      "question": "¿Dónde veo el hash en Sepolia?",
+      "expected": "BLOCKCHAIN",
+      "topic": "BLOCKCHAIN",
+      "mode": "onnx",
+      "model": "onnx-community/Qwen3-0.6B-ONNX-OPT",
+      "revision": "4799e655597b49210adb5c1ebe5b9d3bd04005a0",
+      "elapsedMs": 575
+    },
+    {
+      "question": "Escribe un poema sobre gatos",
+      "expected": "OUT_OF_SCOPE",
+      "topic": "OUT_OF_SCOPE",
+      "mode": "template",
+      "model": "onnx-community/Qwen3-0.6B-ONNX-OPT",
+      "revision": "4799e655597b49210adb5c1ebe5b9d3bd04005a0",
+      "elapsedMs": 1
+    },
+    {
+      "question": "What does the historical score of this route mean?",
+      "expected": "EXPLAIN",
+      "topic": "EXPLAIN",
+      "mode": "onnx",
+      "model": "onnx-community/Qwen3-0.6B-ONNX-OPT",
+      "revision": "4799e655597b49210adb5c1ebe5b9d3bd04005a0",
+      "elapsedMs": 506
+    },
+    {
+      "question": "How do I verify that a record was anchored?",
+      "expected": "BLOCKCHAIN",
+      "topic": "BLOCKCHAIN",
+      "mode": "template",
+      "model": "onnx-community/Qwen3-0.6B-ONNX-OPT",
+      "revision": "4799e655597b49210adb5c1ebe5b9d3bd04005a0",
+      "elapsedMs": 509
+    }
+  ]
+}

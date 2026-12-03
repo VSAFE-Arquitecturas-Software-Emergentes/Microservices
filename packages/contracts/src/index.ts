@@ -5,6 +5,35 @@ export const PointSchema = z
 export type Point = z.infer<typeof PointSchema>;
 export type Geometry = { type: 'LineString'; coordinates: [number, number][] };
 export type RiskLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'UNKNOWN';
+export interface HistoricalContext {
+  status: 'AVAILABLE' | 'OUTSIDE_COVERAGE' | 'MODEL_UNAVAILABLE';
+  index: number | null;
+  band: 'LOWER' | 'TYPICAL' | 'HIGHER' | null;
+  coverage: number;
+  sampleCount: number;
+  modelVersion: string;
+  snapshotAt: string | null;
+  sourceUrl: string;
+  period: { from: string; to: string } | null;
+  scope: 'HISTORICAL_MUNICIPAL_ACTIVITY';
+}
+export interface AssistantAnswer {
+  mode: 'onnx' | 'template';
+  topic: AssistantTopic;
+  answer: string;
+  facts: string[];
+  toolsUsed: string[];
+  model: string;
+  revision: string;
+  elapsedMs: number;
+}
+export type AssistantTopic = 'EXPLAIN' | 'LIMITS' | 'BLOCKCHAIN' | 'OUT_OF_SCOPE';
+export const AssistantSchema = z
+  .object({
+    question: z.string().trim().min(1).max(300).default('EXPLAIN'),
+    locale: z.enum(['es', 'en']).default('es'),
+  })
+  .strict();
 export interface RiskEstimate {
   level: RiskLevel;
   score: number | null;
@@ -14,6 +43,7 @@ export interface RiskEstimate {
   methodVersion: string;
   validUntil: string;
   demo: boolean;
+  historical?: HistoricalContext;
 }
 export interface RouteAlternative {
   id: string;

@@ -1,0 +1,93 @@
+{
+  "version": "sjm-recorded-activity-v1",
+  "featureSchema": "vsafe-municipal-activity-v1",
+  "features": ["previous24h", "sameSlotPrevious7days", "previous7days", "sixHourSlot", "weekday"],
+  "trainingData": "municipal-open-data",
+  "validationScope": "historical-recorded-municipal-activity-only",
+  "validated": true,
+  "sha256": "aaef7f1131acc931885ae0aade503f0cb40230166caa766fab6a34b73b7b0575",
+  "catalogSha256": "c4adf0323eb0f44dfec9d5c7b853b14377dbd7f8b37ba539c515b60d369811f1",
+  "thresholds": [0.2326600792208728, 0.381599494398079],
+  "evaluation": {
+    "train": {
+      "rows": 1810,
+      "positiveRows": 545,
+      "negativeRows": 1265,
+      "brier": 0.18530598099856485,
+      "baselineBrier": 0.21044076798632805,
+      "rocAuc": 0.716429633390144,
+      "accuracy": 0.7220994475138122
+    },
+    "validation": {
+      "rows": 1280,
+      "positiveRows": 362,
+      "negativeRows": 918,
+      "brier": 0.18575340784732636,
+      "baselineBrier": 0.20316420438936356,
+      "rocAuc": 0.7191498453279409,
+      "accuracy": 0.7296875
+    },
+    "test": {
+      "rows": 1344,
+      "positiveRows": 441,
+      "negativeRows": 903,
+      "brier": 0.20511790943364286,
+      "baselineBrier": 0.22118906626782017,
+      "rocAuc": 0.6890774766901961,
+      "accuracy": 0.6912202380952381
+    }
+  },
+  "source": {
+    "title": "Incidencias atendidas por el CCO de San Juan de Miraflores",
+    "publisher": "Municipalidad Distrital de San Juan de Miraflores",
+    "url": "https://www.datosabiertos.gob.pe/dataset/relaci%C3%B3n-de-incidencias-atendidas-por-el-centro-de-control-de-operaciones-cco-municipalidad",
+    "download": "https://www.datosabiertos.gob.pe/sites/default/files/incidencias_seguridad_sjm_20260610.csv",
+    "license": "ODC-By 1.0",
+    "sha256": "dcfcea3586ab5911a4216d9d7348b87711cc399a9d18125655880c7e4a38e7a1",
+    "period": {
+      "from": "2026-05-16T13:43:00.000Z",
+      "to": "2026-06-10T18:43:00.000Z"
+    },
+    "rawRows": 2592,
+    "acceptedRows": 2573,
+    "rejected": {
+      "duplicate": 0,
+      "coordinate": 19,
+      "date": 0
+    }
+  },
+  "partitions": {
+    "trainBefore": "2026-05-31T11:00:00.000Z",
+    "validationBefore": "2026-06-05T11:00:00.000Z",
+    "testBefore": "2026-06-10T17:00:00.000Z"
+  },
+  "target": "At least one municipal record in an approximately 500m cell during the next six-hour interval. Zero denotes absence of a recorded intervention.",
+  "selection": "Cells observed before the training cutoff. Only complete six-hour slots. All predictors use strictly earlier slots. Thresholds use validation predictions only.",
+  "acceptance": "Validation and test ROC AUC >= 0.60 and test Brier better than training-prevalence baseline",
+  "limitations": [
+    "The source spans 26 calendar days from one municipality. Spatial and temporal transfer require separate validation.",
+    "Municipal interventions include public order, assistance and obstruction.",
+    "Coverage reflects observed cells and municipal reporting intensity.",
+    "Historical context describes the observed period and geography."
+  ],
+  "examples": [
+    {
+      "cell": "-15392,-2439",
+      "features": [0, 0, 0, 0.3333333333333333, 0.8333333333333334],
+      "observed": 0,
+      "score": 0.12862037755253158
+    },
+    {
+      "cell": "-15396,-2437",
+      "features": [0.3, 0.14285714285714285, 0.2, 0.3333333333333333, 0.8333333333333334],
+      "observed": 1,
+      "score": 0.2492283527584435
+    },
+    {
+      "cell": "-15397,-2431",
+      "features": [0.7, 1, 1, 0.3333333333333333, 0.8333333333333334],
+      "observed": 1,
+      "score": 0.7890621230387135
+    }
+  ]
+}

@@ -12,8 +12,11 @@ export class RiskPolicy {
     if (e.ratio < 0.5) return 'INSUFFICIENT_COVERAGE';
     return null;
   }
-  static level(score: number): 'LOW' | 'MEDIUM' | 'HIGH' {
-    return score < 0.35 ? 'LOW' : score < 0.65 ? 'MEDIUM' : 'HIGH';
+  static level(
+    score: number,
+    [low, high]: readonly [number, number] = [0.35, 0.65],
+  ): 'LOW' | 'MEDIUM' | 'HIGH' {
+    return score < low ? 'LOW' : score < high ? 'MEDIUM' : 'HIGH';
   }
   static features(samples: number, severe: number, recent: number, hour: number, coverage: number) {
     return [

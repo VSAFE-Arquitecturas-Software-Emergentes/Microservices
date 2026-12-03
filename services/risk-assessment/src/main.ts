@@ -4,13 +4,25 @@ import { RiskService } from './application/risk-service';
 import { PgEvidence } from './infrastructure/pg-evidence';
 import { OnnxInference } from './infrastructure/onnx-adapter';
 import { RiskController } from './interfaces/controller';
+import { MunicipalOnnx } from './infrastructure/municipal-onnx';
+import { LocalAssistant } from './infrastructure/local-assistant';
+import { ExplainService } from './application/explain-service';
 async function main() {
   loadEnvironment();
   const pool = database('risk-assessment');
   const repo = new PgEvidence(pool);
   const model = new OnnxInference();
   await model.load();
-  const service = new RiskService(repo, model, process.env.DATA_MODE === 'demo');
+  const historical = new MunicipalOnnx();
+  await historical.load();
+  const assistant = new LocalAssistant();
+  if (process.env.ASSISTANT_ENABLED === 'true')
+    void assistant
+      .load()
+      .then(() => console.log('Local ONNX assistant ready'))
+      .catch(() => console.warn('Assistant weights unavailable; using labelled factual template'));
+  const explain = new ExplainService(historical, assistant);
+  const service = new RiskService(repo, model, process.env.DATA_MODE === 'demo', historical);
   let connected = false;
   const sync = async () => {
     try {
@@ -33,7 +45,10 @@ async function main() {
   const app = await serve(
     'risk-assessment',
     [RiskController],
-    [{ provide: RiskService, useValue: service }],
+    [
+      { provide: RiskService, useValue: service },
+      { provide: ExplainService, useValue: explain },
+    ],
     pool,
   );
   app.getHttpServer().on('close', () => {

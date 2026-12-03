@@ -13,7 +13,7 @@ import {
 import { ApiOperation, ApiBody } from '@nestjs/swagger';
 import { z } from 'zod';
 import type { Request } from 'express';
-import { SearchSchema } from '@vsafe/contracts';
+import { SearchSchema, AssistantSchema } from '@vsafe/contracts';
 import { owner, technical } from '@vsafe/platform';
 import { PlanningService } from '../application/planning-service';
 const id = z.uuid();
@@ -21,6 +21,18 @@ const key = z.string().min(8).max(100);
 @Controller()
 export class PlanningController {
   constructor(@Inject(PlanningService) private readonly service: PlanningService) {}
+  @Get('api/v1/routes/model') model(@Req() r: Request) {
+    owner(r);
+    return this.service.model();
+  }
+  @Post('api/v1/routes/:id/assistant') assistant(
+    @Req() r: Request,
+    @Param('id') i: string,
+    @Body() body: unknown,
+  ) {
+    const b = AssistantSchema.parse(body);
+    return this.service.explain(owner(r), id.parse(i), b.question, b.locale);
+  }
   @Post('api/v1/routes/search')
   @ApiOperation({ summary: 'Compare walking routes' })
   @ApiBody({ schema: z.toJSONSchema(SearchSchema) as any })

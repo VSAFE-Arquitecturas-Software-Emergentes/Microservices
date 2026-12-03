@@ -1,5 +1,5 @@
 {
-  "testedAt": "2026-11-12T04:33:46.169Z",
+  "testedAt": "2026-12-03T06:57:18.338Z",
   "environment": "isolated native demo",
   "results": [
     {
@@ -8,6 +8,18 @@
     },
     {
       "name": "Routes work without evidence and abstain",
+      "status": "passed"
+    },
+    {
+      "name": "Real-data municipal ONNX evaluates covered routes and abstains outside coverage",
+      "status": "passed"
+    },
+    {
+      "name": "Assistant cannot read a route belonging to another anonymous session",
+      "status": "passed"
+    },
+    {
+      "name": "Contextual assistant responds with labelled onnx inference",
       "status": "passed"
     },
     {

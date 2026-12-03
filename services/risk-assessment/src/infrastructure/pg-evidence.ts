@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { Geometry, IntegrationEvent, Incident, RiskEstimate } from '@vsafe/contracts';
 import { projectionEvent, transaction, internalFetch } from '@vsafe/platform';
 import { EvidenceRepository } from '../application/risk-service';
+import { evidenceQuery } from './evidence-query';
 export class PgEvidence implements EvidenceRepository {
   constructor(private readonly pool: Pool) {}
   private async upsert(sql: PoolClient, i: Incident) {
@@ -50,10 +51,11 @@ export class PgEvidence implements EvidenceRepository {
       );
     });
   }
-  async evidence(g: Geometry) {
+  async evidence(g: Geometry, at = new Date()) {
     const r = await this.pool.query(
-      `WITH route AS(SELECT ST_GeomFromGeoJSON($1)::geography AS g), relevant AS(SELECT e.* FROM evidence_incidents e,route r WHERE e.valid_until>now() AND ST_DWithin(e.location,r.g,200)) SELECT count(*)::int AS samples,count(*) FILTER(WHERE category IN('THEFT','ASSAULT'))::int AS severe,count(*) FILTER(WHERE observed_at>now()-interval '2 hours')::int AS recent,(SELECT count(*)::float/(SELECT GREATEST(ST_NPoints(g::geometry)-1,1) FROM route) FROM route, LATERAL generate_series(1,ST_NPoints(g::geometry)-1) AS s WHERE EXISTS(SELECT 1 FROM relevant e WHERE ST_DWithin(e.location,ST_MakeLine(ST_PointN(g::geometry,s),ST_PointN(g::geometry,s+1))::geography,200))) AS coverage,(SELECT extract(epoch FROM synced_at)*1000 FROM sync_checkpoints WHERE source='incident-reporting') AS synced_at FROM relevant`,
-      [JSON.stringify(g)],
+      `SELECT evidence.*,(SELECT extract(epoch FROM synced_at)*1000 FROM sync_checkpoints
+       WHERE source='incident-reporting') AS synced_at FROM (${evidenceQuery()}) AS evidence`,
+      [JSON.stringify(g), at, process.env.DATA_MODE === 'demo'],
     );
     const v = r.rows[0];
     return {
